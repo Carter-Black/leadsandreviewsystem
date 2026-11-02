@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+<!-- admin login, everything except the appointment form needs this -->
+
+{% block title %}Admin Login{% endblock %}
+{% block header %}Admin Login{% endblock %}
+
+{% block content %}
+
+  {% if error %}
+    <p class="form-message error">{{ error }}</p>
+  {% endif %}
+
+  <section class="panel">
+    <form class="entry-form" method="POST" action="{{ url_for('login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" autocomplete="username" required>
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <!-- type="password" hides what's typed -->
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="submit-btn">Log in</button>
+
+    </form>
+  </section>
+
+{% endblock %}

@@ -10,6 +10,7 @@
     <!-- method="POST" so the data goes in the request body, not the URL -->
     <!-- action url_for's the route name, not the url path, so this won't break if the route changes -->
     <form class="entry-form" method="POST" action="{{ url_for('add_review') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-field">
         <label for="author">Reviewer name</label>

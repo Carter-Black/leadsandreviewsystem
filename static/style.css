@@ -63,6 +63,17 @@ body {
   color: #FFFFFF;
 }
 
+/* logout is a form button, so strip the default button look to match the links */
+.nav-button {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .nav-link.active {
   background: rgba(255, 255, 255, 0.1);
   color: #FFFFFF;
@@ -215,6 +226,24 @@ body {
   flex-direction: column;
   gap: 16px;
   max-width: 420px;
+}
+
+/* banner above a form, green for success and red for errors like a wrong password */
+.form-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.form-message.success {
+  background: #E6F2EE;
+  color: var(--accent);
+}
+
+.form-message.error {
+  background: #FBEAEA;
+  color: #A33A3A;
 }
 
 .form-field {

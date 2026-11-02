@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+<!-- shown when a form is sent without a valid csrf token, e.g. from another site or an old tab -->
+
+{% block title %}Request Blocked{% endblock %}
+{% block header %}Request Blocked{% endblock %}
+
+{% block content %}
+
+  <section class="panel">
+    <p class="empty-state">
+      This form couldn't be verified, so it wasn't submitted. This usually means the page was
+      open for a long time or you logged out in another tab. Go back, refresh the page, and try again.
+    </p>
+  </section>
+
+{% endblock %}

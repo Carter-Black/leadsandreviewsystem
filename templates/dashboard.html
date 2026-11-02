@@ -16,10 +16,12 @@
 
     <div class="panel-actions">
       <form method="POST" action="{{ url_for('test_email') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="submit-btn">Send test report</button>
       </form>
       <!-- emails a recap of reviews added in the last 7 days -->
       <form method="POST" action="{{ url_for('weekly_recap') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="submit-btn">Send weekly recap</button>
       </form>
     </div>
@@ -37,6 +39,7 @@
             <span class="review-source">via {{ review.source }} — {{ review.review_date }}</span>
             <!-- POST so a link preview or crawler can't mark reviews by accident -->
             <form class="review-action" method="POST" action="{{ url_for('mark_reviewed', review_id=review.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="submit-btn">Mark reviewed</button>
             </form>
           </li>
@@ -84,6 +87,7 @@
     <div class="panel-actions">
       <!-- emails just today's appointments, not the whole week shown below -->
       <form method="POST" action="{{ url_for('daily_appointments') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="submit-btn">Send today's appointments</button>
       </form>
     </div>

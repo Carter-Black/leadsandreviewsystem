@@ -6,8 +6,14 @@
 
 {% block content %}
 
+  {% if submitted %}
+    <!-- shown to customers after booking, since they can't see the dashboard -->
+    <p class="form-message success">Thanks! Your appointment request was received. We'll be in touch soon.</p>
+  {% endif %}
+
   <section class="panel">
     <form class="entry-form" method="POST" action="{{ url_for('add_appointment') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-field">
         <label for="customer_name">Customer name</label>

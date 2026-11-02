@@ -18,11 +18,22 @@
       <div class="sidebar-brand">Business Reports</div>
       <nav class="sidebar-nav">
         <!-- request.endpoint checks which route we're currently on so we can highlight it -->
-        <a href="{{ url_for('dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
-        <a href="{{ url_for('add_review') }}" class="nav-link {{ 'active' if request.endpoint == 'add_review' }}">Add Review</a>
+        {% if session.get('admin') %}
+          <a href="{{ url_for('dashboard') }}" class="nav-link {{ 'active' if request.endpoint == 'dashboard' }}">Dashboard</a>
+          <a href="{{ url_for('add_review') }}" class="nav-link {{ 'active' if request.endpoint == 'add_review' }}">Add Review</a>
+        {% endif %}
         <a href="{{ url_for('add_appointment') }}" class="nav-link {{ 'active' if request.endpoint == 'add_appointment' }}">Add Appointment</a>
-        <!-- Not wired up yet -- placeholder for later if we add a settings page -->
-        <a href="#" class="nav-link">Report Settings</a>
+        {% if session.get('admin') %}
+          <!-- Not wired up yet -- placeholder for later if we add a settings page -->
+          <a href="#" class="nav-link">Report Settings</a>
+          <!-- logout is a POST form with the csrf token, not a plain link -->
+          <form method="POST" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="nav-link nav-button">Log out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="nav-link {{ 'active' if request.endpoint == 'login' }}">Admin Login</a>
+        {% endif %}
       </nav>
     </aside>
 

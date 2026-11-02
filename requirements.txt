@@ -1,5 +1,6 @@
 Flask
 resend
 python-dotenv
+Flask-WTF
 
 
