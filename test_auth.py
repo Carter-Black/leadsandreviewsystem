@@ -19,6 +19,8 @@ if os.path.exists(db.DB_PATH):
 import app
 
 app.app.config["TESTING"] = True
+# this file logs in many times in a row, rate limits are tested in test_rate_limit.py
+app.limiter.enabled = False
 
 
 def token(client, path):

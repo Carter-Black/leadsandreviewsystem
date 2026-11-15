@@ -1,5 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from flask_wtf.csrf import CSRFProtect, CSRFError
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from werkzeug.security import check_password_hash, generate_password_hash
 from markupsafe import escape
 from functools import wraps
@@ -34,6 +36,10 @@ app.config.update(
 
 # every POST form now needs a hidden csrf_token field or the request is rejected
 csrf = CSRFProtect(app)
+
+# counts requests per visitor ip address. memory:// keeps the counts in this process,
+# so they reset when the app restarts, which is fine for a single small server
+limiter = Limiter(get_remote_address, app=app, storage_uri="memory://")
 
 # compared against when the username is wrong, so a bad username takes the same time
 # as a bad password and can't be used to guess which usernames exist
@@ -82,6 +88,9 @@ db.init_db()
 
 
 @app.route("/login", methods=["GET", "POST"])
+# only the POST counts, so just viewing the page is never limited.
+# slows down anyone trying to guess the password
+@limiter.limit("5 per minute", methods=["POST"])
 def login():
     error = None
     if request.method == "POST":
@@ -105,6 +114,11 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+@app.errorhandler(429)
+def too_many_requests(e):
+    return render_template("too_many_requests.html"), 429
 
 
 @app.errorhandler(CSRFError)
@@ -146,6 +160,8 @@ def mark_reviewed(review_id):
 
 
 @app.route("/add-appointment", methods=["GET", "POST"], endpoint="add_appointment")
+# public form that sends a lead alert email each time, so cap it to stop spam
+@limiter.limit("10 per hour", methods=["POST"])
 def add_appointment():
     if request.method == "POST":
         db.add_appointment(
@@ -204,4 +220,6 @@ def daily_appointments():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # debug mode shows an interactive debugger that can run code on this machine,
+    # so it stays off unless FLASK_DEBUG=1 is in your .env (only on your own computer)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

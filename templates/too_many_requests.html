@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+<!-- shown when someone hits a rate limit, e.g. too many login attempts in a minute -->
+
+{% block title %}Too Many Requests{% endblock %}
+{% block header %}Too Many Requests{% endblock %}
+
+{% block content %}
+
+  <section class="panel">
+    <p class="empty-state">
+      You've tried this too many times in a short period. Please wait a little while and try again.
+    </p>
+  </section>
+
+{% endblock %}
