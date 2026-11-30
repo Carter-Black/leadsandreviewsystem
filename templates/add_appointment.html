@@ -11,47 +11,54 @@
     <p class="form-message success">Thanks! Your appointment request was received. We'll be in touch soon.</p>
   {% endif %}
 
+  <!-- form is what they typed last time if the server sent the page back with errors, empty otherwise -->
+  {% set f = form or {} %}
+
+  {% for error in errors or [] %}
+    <p class="form-message error">{{ error }}</p>
+  {% endfor %}
+
   <section class="panel">
     <form class="entry-form" method="POST" action="{{ url_for('add_appointment') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
       <div class="form-field">
         <label for="customer_name">Customer name</label>
-        <input type="text" id="customer_name" name="customer_name" required>
+        <input type="text" id="customer_name" name="customer_name" maxlength="1000" value="{{ f.get('customer_name', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="phone">Phone</label>
         <!-- type="tel" brings up the number pad on phones -->
-        <input type="tel" id="phone" name="phone" required>
+        <input type="tel" id="phone" name="phone" maxlength="1000" value="{{ f.get('phone', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="email">Email</label>
         <!-- type="email" gives us basic format checking for free -->
-        <input type="email" id="email" name="email" required>
+        <input type="email" id="email" name="email" maxlength="1000" value="{{ f.get('email', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="service">Service</label>
         <!-- free text for now -- could switch to a dropdown later if we lock down specific service types -->
-        <input type="text" id="service" name="service" required>
+        <input type="text" id="service" name="service" maxlength="1000" value="{{ f.get('service', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="date">Date</label>
-        <input type="date" id="date" name="date" required>
+        <input type="date" id="date" name="date" value="{{ f.get('date', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="time">Time</label>
-        <input type="time" id="time" name="time" required>
+        <input type="time" id="time" name="time" value="{{ f.get('time', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="notes">Notes</label>
         <!-- optional, so no "required" -- app.py falls back to "" if it's left blank -->
-        <textarea id="notes" name="notes" rows="3" placeholder="Anything we should know before the appointment?"></textarea>
+        <textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="Anything we should know before the appointment?">{{ f.get('notes', '') }}</textarea>
       </div>
 
       <button type="submit" class="submit-btn">Save appointment</button>

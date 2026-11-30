@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+<!-- shows how the email reports are set up right now. read only, the values come from .env -->
+
+{% block title %}Report Settings{% endblock %}
+{% block header %}Report Settings{% endblock %}
+
+{% block content %}
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Email Reports</h2>
+    </div>
+
+    <table class="appointment-table">
+      <tbody>
+        <tr>
+          <th>Reports go to</th>
+          <td>{{ report_email or 'Not set (add REPORT_EMAIL to .env)' }}</td>
+        </tr>
+        <tr>
+          <th>Sent from</th>
+          <td>{{ sender }}</td>
+        </tr>
+        <tr>
+          <th>Dry run</th>
+          <!-- dry run is on unless EMAIL_DRY_RUN=0, see is_dry_run() in emailer.py -->
+          <td>{{ 'On, emails are printed in the terminal instead of sent' if dry_run else 'Off, emails are really sent' }}</td>
+        </tr>
+        <tr>
+          <th>Resend API key</th>
+          <!-- just set or not set, the key itself never goes on a page -->
+          <td>{{ 'Set' if api_key_set else 'Not set' }}</td>
+        </tr>
+        <tr>
+          <th>Bad review alert</th>
+          <td>Ratings of {{ bad_review_rating }} or lower</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <p class="empty-state">To change any of these, edit the .env file and restart the app.</p>
+
+{% endblock %}

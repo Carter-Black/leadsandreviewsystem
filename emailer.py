@@ -12,7 +12,8 @@ def is_dry_run():
 def sender():
     # onboarding@resend.dev only works for sending to your own Resend account,
     # set EMAIL_FROM to an address on a verified domain to send anywhere else
-    return os.environ.get("EMAIL_FROM", "onboarding@resend.dev")
+    # "or" instead of a default so an empty EMAIL_FROM= line in .env still falls back
+    return os.environ.get("EMAIL_FROM") or "onboarding@resend.dev"
 
 
 def clean(value):

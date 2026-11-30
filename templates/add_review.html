@@ -6,6 +6,13 @@
 
 {% block content %}
 
+  <!-- form is what they typed last time if the server sent the page back with errors, empty otherwise -->
+  {% set f = form or {} %}
+
+  {% for error in errors or [] %}
+    <p class="form-message error">{{ error }}</p>
+  {% endfor %}
+
   <section class="panel">
     <!-- method="POST" so the data goes in the request body, not the URL -->
     <!-- action url_for's the route name, not the url path, so this won't break if the route changes -->
@@ -14,18 +21,18 @@
 
       <div class="form-field">
         <label for="author">Reviewer name</label>
-        <input type="text" id="author" name="author" required>
+        <input type="text" id="author" name="author" maxlength="1000" value="{{ f.get('author', '') }}" required>
       </div>
 
       <div class="form-field">
         <label for="rating">Rating</label>
         <!-- dropdown instead of free text so rating always comes in as a clean 1-5 number -->
         <select id="rating" name="rating" required>
-          <option value="5">5 — Excellent</option>
-          <option value="4">4 — Good</option>
-          <option value="3">3 — Average</option>
-          <option value="2">2 — Poor</option>
-          <option value="1">1 — Very poor</option>
+          <option value="5" {{ 'selected' if f.get('rating') == '5' }}>5 — Excellent</option>
+          <option value="4" {{ 'selected' if f.get('rating') == '4' }}>4 — Good</option>
+          <option value="3" {{ 'selected' if f.get('rating') == '3' }}>3 — Average</option>
+          <option value="2" {{ 'selected' if f.get('rating') == '2' }}>2 — Poor</option>
+          <option value="1" {{ 'selected' if f.get('rating') == '1' }}>1 — Very poor</option>
         </select>
       </div>
 
@@ -33,20 +40,20 @@
         <label for="source">Source</label>
         <!-- only Google/Yelp for now since that's what the project spec calls for -->
         <select id="source" name="source" required>
-          <option value="Google">Google</option>
-          <option value="Yelp">Yelp</option>
+          <option value="Google" {{ 'selected' if f.get('source') == 'Google' }}>Google</option>
+          <option value="Yelp" {{ 'selected' if f.get('source') == 'Yelp' }}>Yelp</option>
         </select>
       </div>
 
       <div class="form-field">
         <label for="text">Review text</label>
-        <textarea id="text" name="text" rows="4" required></textarea>
+        <textarea id="text" name="text" rows="4" maxlength="1000" required>{{ f.get('text', '') }}</textarea>
       </div>
 
       <div class="form-field">
         <label for="date">Date</label>
         <!-- type="date" gives us the little native calendar picker for free -->
-        <input type="date" id="date" name="date" required>
+        <input type="date" id="date" name="date" value="{{ f.get('date', '') }}" required>
       </div>
 
       <button type="submit" class="submit-btn">Save review</button>

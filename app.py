@@ -1,18 +1,19 @@
-from flask import Flask, render_template, request, redirect, url_for, session
+from flask import Flask, render_template, request, redirect, url_for, session, flash
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.security import check_password_hash, generate_password_hash
-from markupsafe import escape
 from functools import wraps
 import hmac
 import os
+import re
 import secrets
 from dotenv import load_dotenv
 import db
 from datetime import datetime, timedelta
 from emailer import (send_test_email, send_weekly_recap, send_daily_appointments, is_dry_run,
-                     send_new_lead_alert, send_bad_review_alert, is_bad_review)
+                     send_new_lead_alert, send_bad_review_alert, is_bad_review, sender,
+                     BAD_REVIEW_RATING)
 
 # loads RESEND_API_KEY, REPORT_EMAIL and EMAIL_DRY_RUN from the .env file if it has them
 load_dotenv()
@@ -83,6 +84,92 @@ def try_send(send, *args):
     except Exception as e:
         print("Email failed:", e)
 
+
+def email_button(send, what, *args):
+    # shared by the dashboard email buttons, the result shows up as a message on the dashboard
+    try:
+        send(*args)
+    except Exception as e:
+        flash(f"Email failed: {e}", "error")
+        return redirect(url_for("dashboard"))
+    if is_dry_run():
+        flash(f"Dry run, no email sent. The {what} was printed in the terminal.", "success")
+    else:
+        flash(f"The {what} was sent.", "success")
+    return redirect(url_for("dashboard"))
+
+
+# the browser already checks the forms, but anyone can send a request without a browser,
+# so the server checks everything again before saving
+
+# longest text we take in any one field, stops someone pasting a wall of text into the public form
+MAX_FIELD_LENGTH = 1000
+REVIEW_SOURCES = ["Google", "Yelp"]
+
+
+def parse_date(value):
+    # gives back the date, or None if it isn't a real YYYY-MM-DD date
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def is_time(value):
+    try:
+        datetime.strptime(value, "%H:%M")
+        return True
+    except ValueError:
+        return False
+
+
+def check_required(form, fields):
+    errors = []
+    for field, label in fields:
+        # .get instead of form[field] so a missing field is a message, not a crash
+        value = form.get(field, "").strip()
+        if not value:
+            errors.append(f"{label} is required.")
+        elif len(value) > MAX_FIELD_LENGTH:
+            errors.append(f"{label} is too long.")
+    return errors
+
+
+def validate_review(form):
+    errors = check_required(form, [("author", "Reviewer name"), ("text", "Review text")])
+    if form.get("rating", "") not in ["1", "2", "3", "4", "5"]:
+        errors.append("Rating must be a number from 1 to 5.")
+    if form.get("source", "") not in REVIEW_SOURCES:
+        errors.append("Source must be Google or Yelp.")
+    review_date = parse_date(form.get("date", ""))
+    if not review_date:
+        errors.append("Date must be a real date.")
+    elif review_date > datetime.now().date():
+        errors.append("Review date can't be in the future.")
+    return errors
+
+
+def validate_appointment(form):
+    errors = check_required(form, [("customer_name", "Customer name"), ("phone", "Phone"),
+                                   ("email", "Email"), ("service", "Service")])
+    phone = form.get("phone", "").strip()
+    if phone and not all(c.isdigit() or c in " +-()." for c in phone):
+        errors.append("Phone can only have numbers, spaces and + - ( ) .")
+    email = form.get("email", "").strip()
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        errors.append("Email doesn't look like a real email address.")
+    appt_date = parse_date(form.get("date", ""))
+    if not appt_date:
+        errors.append("Date must be a real date.")
+    elif appt_date < datetime.now().date():
+        errors.append("Date can't be in the past.")
+    if not is_time(form.get("time", "")):
+        errors.append("Time must be a real time.")
+    if len(form.get("notes", "")) > MAX_FIELD_LENGTH:
+        errors.append("Notes are too long.")
+    return errors
+
+
 # creates the tables if they don't exist yet, safe to call every time the app starts
 db.init_db()
 
@@ -140,11 +227,17 @@ def dashboard():
 @login_required
 def add_review():
     if request.method == "POST":
-        author = request.form["author"]
+        errors = validate_review(request.form)
+        if errors:
+            # show the form again with what they typed, so nothing has to be retyped
+            return render_template("add_review.html", errors=errors, form=request.form), 400
+        author = request.form["author"].strip()
         rating = int(request.form["rating"])
         source = request.form["source"]
-        text = request.form["text"]
-        db.add_review(author, rating, source, text, request.form["date"])
+        text = request.form["text"].strip()
+        # saved as YYYY-MM-DD so it always matches how the rest of the app compares dates
+        review_date = parse_date(request.form["date"]).isoformat()
+        db.add_review(author, rating, source, text, review_date)
         if is_bad_review(rating):
             try_send(send_bad_review_alert, report_email(), author, rating, source, text)
         return redirect(url_for("dashboard"))
@@ -164,16 +257,29 @@ def mark_reviewed(review_id):
 @limiter.limit("10 per hour", methods=["POST"])
 def add_appointment():
     if request.method == "POST":
+        errors = validate_appointment(request.form)
+        if errors:
+            return render_template("add_appointment.html", errors=errors, form=request.form), 400
+        appointment = {
+            "customer_name": request.form["customer_name"].strip(),
+            "phone": request.form["phone"].strip(),
+            "email": request.form["email"].strip(),
+            "service": request.form["service"].strip(),
+            # saved as YYYY-MM-DD so the daily and weekly lookups always find it
+            "date": parse_date(request.form["date"]).isoformat(),
+            "time": request.form["time"],
+            "notes": request.form.get("notes", "").strip(),
+        }
         db.add_appointment(
-            request.form["customer_name"],
-            request.form["phone"],
-            request.form["email"],
-            request.form["service"],
-            request.form["date"],
-            request.form["time"],
-            request.form.get("notes", "")
+            appointment["customer_name"],
+            appointment["phone"],
+            appointment["email"],
+            appointment["service"],
+            appointment["date"],
+            appointment["time"],
+            appointment["notes"]
         )
-        try_send(send_new_lead_alert, report_email(), request.form)
+        try_send(send_new_lead_alert, report_email(), appointment)
         if session.get("admin"):
             return redirect(url_for("dashboard"))
         # customers aren't logged in, so show them a thank-you instead of the dashboard
@@ -184,25 +290,13 @@ def add_appointment():
 @app.route("/test-email", methods=["POST"])
 @login_required
 def test_email():
-    try:
-        send_test_email(report_email())
-    except Exception as e:
-        return f"Email failed: {escape(str(e))}", 500
-    if is_dry_run():
-        return "Dry run, no email sent. The message was printed in the terminal."
-    return "Test email sent"
+    return email_button(send_test_email, "test report", report_email())
 
 
 @app.route("/send-weekly-recap", methods=["POST"])
 @login_required
 def weekly_recap():
-    try:
-        send_weekly_recap(report_email())
-    except Exception as e:
-        return f"Email failed: {escape(str(e))}", 500
-    if is_dry_run():
-        return "Dry run, no email sent. The weekly recap was printed in the terminal."
-    return "Weekly recap sent"
+    return email_button(send_weekly_recap, "weekly recap", report_email())
 
 
 @app.route("/send-daily-appointments", methods=["POST"])
@@ -210,13 +304,22 @@ def weekly_recap():
 def daily_appointments():
     # same YYYY-MM-DD format the appointment form's date picker saves
     today = datetime.now().date().isoformat()
-    try:
-        send_daily_appointments(report_email(), today)
-    except Exception as e:
-        return f"Email failed: {escape(str(e))}", 500
-    if is_dry_run():
-        return "Dry run, no email sent. Today's appointments were printed in the terminal."
-    return "Today's appointments sent"
+    return email_button(send_daily_appointments, "daily appointments email", report_email(), today)
+
+
+# read only for now, everything here comes from .env so it's changed there
+@app.route("/settings")
+@login_required
+def settings():
+    return render_template(
+        "settings.html",
+        report_email=report_email(),
+        sender=sender(),
+        dry_run=is_dry_run(),
+        # only whether it's set, the key itself is never shown on a page
+        api_key_set=bool(os.environ.get("RESEND_API_KEY")),
+        bad_review_rating=BAD_REVIEW_RATING,
+    )
 
 
 if __name__ == "__main__":
