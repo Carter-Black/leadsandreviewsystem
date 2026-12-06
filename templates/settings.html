@@ -27,9 +27,13 @@
           <td>{{ 'On, emails are printed in the terminal instead of sent' if dry_run else 'Off, emails are really sent' }}</td>
         </tr>
         <tr>
-          <th>Resend API key</th>
-          <!-- just set or not set, the key itself never goes on a page -->
-          <td>{{ 'Set' if api_key_set else 'Not set' }}</td>
+          <th>Sending with</th>
+          <!-- gmail if both gmail lines are in .env, resend as the backup, the password itself never goes on a page -->
+          <td>
+            {% if sending_with == 'Gmail' %}Gmail, app password is set
+            {% elif sending_with == 'Resend' %}Resend (backup, only sends to the Resend account owner)
+            {% else %}Not set up (add GMAIL_ADDRESS and GMAIL_APP_PASSWORD to .env){% endif %}
+          </td>
         </tr>
         <tr>
           <th>Bad review alert</th>

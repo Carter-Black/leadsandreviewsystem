@@ -13,7 +13,7 @@ import db
 from datetime import datetime, timedelta
 from emailer import (send_test_email, send_weekly_recap, send_daily_appointments, is_dry_run,
                      send_new_lead_alert, send_bad_review_alert, is_bad_review, sender,
-                     BAD_REVIEW_RATING)
+                     using_gmail, BAD_REVIEW_RATING)
 
 # loads RESEND_API_KEY, REPORT_EMAIL and EMAIL_DRY_RUN from the .env file if it has them
 load_dotenv()
@@ -316,8 +316,8 @@ def settings():
         report_email=report_email(),
         sender=sender(),
         dry_run=is_dry_run(),
-        # only whether it's set, the key itself is never shown on a page
-        api_key_set=bool(os.environ.get("RESEND_API_KEY")),
+        # only which account is set up, the password or key itself is never shown on a page
+        sending_with="Gmail" if using_gmail() else ("Resend" if os.environ.get("RESEND_API_KEY") else ""),
         bad_review_rating=BAD_REVIEW_RATING,
     )
 
