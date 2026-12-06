@@ -112,6 +112,18 @@ def add_appointment(customer_name, phone, email, service, date, time, notes):
     conn.close()
 
 
+def get_recent_appointments(days=7):
+    # leads that came in during the last few days (by created_at, like get_recent_reviews),
+    # used by the weekly recap
+    conn = get_connection()
+    cur = conn.cursor()
+    cutoff = (datetime.now() - timedelta(days=days)).isoformat()
+    cur.execute("SELECT * FROM appointments WHERE created_at >= ? ORDER BY created_at DESC", (cutoff,))
+    rows = cur.fetchall()
+    conn.close()
+    return rows
+
+
 def get_appointments_for_date(target_date):
     conn = get_connection()
     cur = conn.cursor()

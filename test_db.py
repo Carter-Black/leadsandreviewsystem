@@ -40,6 +40,9 @@ assert todays[0]["service"] == "Haircut"
 week = db.get_appointments_this_week()
 assert len(week) == 1
 
+# the lead was added just now, so it counts as recent no matter what day it's booked for
+assert len(db.get_recent_appointments(days=7)) == 1
+
 print("All db.py tests passed.")
 
 # print everything currently in the test db

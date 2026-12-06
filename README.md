@@ -32,22 +32,48 @@ Then go to http://127.0.0.1:5000 and log in. Ctrl+C to stop it. Next time just r
 
 ## Emails
 
-Emails are in dry run by default so nothing actually sends, it just prints the email in the terminal. To send for real put these in `.env` and restart:
+Emails are in dry run by default so nothing actually sends, it just prints the email in the terminal.
+
+Real emails are sent from the project Gmail, leadsandreviewssite@gmail.com. Teammates: ask Zack for your own app password (sent privately, never put it in the repo), then skip to the `.env` part below. You don't need it for coding or running the tests, dry run works without it.
+
+Gmail won't let apps log in with the normal password, so it needs an app password (only has to be made once):
+
+1. Log in to leadsandreviewssite@gmail.com
+2. Turn on 2-Step Verification at https://myaccount.google.com/security (app passwords don't show up until this is on)
+3. Go to https://myaccount.google.com/apppasswords, name it something like "leads site" and create it
+4. Copy the 16 letter password it shows, it's only shown once
+
+Then put these in `.env` and restart:
 
 ```
-RESEND_API_KEY=your key from resend.com
-REPORT_EMAIL=the email you signed up to resend with
+GMAIL_ADDRESS=leadsandreviewssite@gmail.com
+GMAIL_APP_PASSWORD=the 16 letter app password
+REPORT_EMAIL=where the reports should go
 EMAIL_DRY_RUN=0
 ```
 
-Resend's free test sender only sends to the email that owns the account, which is fine since the reports only go to the owner anyway. The Report Settings page shows what's set right now.
+`REPORT_EMAIL` can be any address, or a few separated by commas. `EMAIL_FROM_NAME` changes the name the email shows as coming from. Never commit the app password, it's a full login to the Gmail. If it ever leaks, delete it on the app passwords page and make a new one.
+
+If the Gmail lines are empty the app falls back to Resend (`RESEND_API_KEY`), which only sends to the email that owns the Resend account.
+
+What gets sent:
+
+- **Weekly recap** - reviews from the last 7 days (average, star breakdown, bad ones flagged), new leads from the last 7 days, and the appointments coming up this week
+- **Daily appointments** - today's appointments with contact info and notes
+- **New lead alert** - sent when someone books on the public form. Replying to it emails the customer
+- **Bad review alert** - sent when a review of 2 stars or less is added
+
+Every email has an html and a plain text version. In dry run the text version is what gets printed.
 
 `send_reports.py` sends the reports without opening the site, you can run it from Task Scheduler:
 
 ```
 py send_reports.py daily
 py send_reports.py weekly
+py send_reports.py test
 ```
+
+If a send fails it prints why and exits with code 1, so Task Scheduler shows the run as failed.
 
 ## Tests
 
@@ -68,3 +94,4 @@ py test_forms.py
 - `unable to open database file` - you're missing the `data` folder
 - `no such column` - your database is old, delete `data/app.db` and run it again (this deletes what was in it)
 - page says request blocked - the page was open too long, just reload it
+- "Gmail rejected the login" - `GMAIL_APP_PASSWORD` has to be the app password from setup, not the normal Gmail password
